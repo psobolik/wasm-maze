@@ -1,4 +1,5 @@
 import * as wasm from "../pkg/wasm_maze";
+import "./style.css";
 
 const min_size = 10;
 const max_size = 50;
