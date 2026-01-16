@@ -44,6 +44,13 @@ impl MazeEngine {
         self.maze.draw(&self.context);
     }
 
+    pub fn move_player_toward_point(&mut self, x: i32, y: i32) -> bool {
+        if self.maze.move_player_toward_point(x, y) {
+            self.maze.draw(&self.context);
+            return true;
+        }
+        false
+    }
     pub fn move_player_north(&mut self) -> bool {
         if self.maze.move_player_north() {
             self.maze.draw(&self.context);
@@ -83,16 +90,16 @@ impl MazeEngine {
     fn get_context_element(id: &str) -> web_sys::CanvasRenderingContext2d {
         set_panic_hook();
 
-        let window = web_sys::window().expect("should be a global `window`");
+        let window = web_sys::window().expect("should be a global window");
         let document = window.document().expect("window should have a document");
         let canvas = document
             .get_element_by_id(id)
-            .expect("document should have an element with ID 'canvas'");
+            .expect(format!("document should have an element with ID '{id}'").as_str());
 
         let canvas: web_sys::HtmlCanvasElement = canvas
             .dyn_into::<web_sys::HtmlCanvasElement>()
             .map_err(|_| ())
-            .expect("element with ID 'canvas' should be an HTML canvas element");
+            .expect(format!("element with ID '{id}' should be an HTML canvas element").as_str());
 
         canvas
             .get_context("2d")

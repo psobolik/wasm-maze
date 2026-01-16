@@ -5,50 +5,61 @@ const max_size = 50;
 const default_size = 20;
 
 let award_index = 0;
-const awards = ['🥇','🏆','👍','🎉'];
+const awards = ['🥇', '🏆', '👍', '🎉'];
 
 setup_input('columns');
 setup_input('rows');
 
 const maze_engine = wasm.MazeEngine.new(get_columns(), get_rows(), "canvas");
 
+const canvas = document.getElementById('canvas');
+canvas.addEventListener('mouseup', player_mouseup_handler);
 document.body.addEventListener('keyup', player_keyup_handler);
 document
     .getElementById('reset')
     .addEventListener('click', reset);
 
+function player_mouseup_handler(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    maze_engine.move_player_toward_point(event.offsetX, event.offsetY);
+    check_win();
+}
+
 function player_keyup_handler(event) {
+    event.preventDefault();
+    event.stopPropagation();
     switch (event.key) {
         case "ArrowUp":
-            if (maze_engine.move_player_north())
-                check_win();
+            if (maze_engine.move_player_north()) check_win();
             break;
         case "ArrowRight":
-            if (maze_engine.move_player_east())
-                check_win();
+            if (maze_engine.move_player_east()) check_win();
             break;
         case "ArrowDown":
-            if (maze_engine.move_player_south())
-                check_win();
+            if (maze_engine.move_player_south()) check_win();
             break;
         case "ArrowLeft":
-            if (maze_engine.move_player_west())
-                check_win();
+            if (maze_engine.move_player_west()) check_win();
             break;
     }
 }
 
 function win_keyup_handler(event) {
-    if (!event.key in ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"])
-        reset();
+    event.preventDefault();
+    event.stopPropagation();
+    reset();
 }
+
 function reset() {
     document.getElementById('success').classList.remove('success');
 
     document.body.removeEventListener('keyup', win_keyup_handler);
     document.body.removeEventListener('mouseup', reset);
-    document.body.removeEventListener('keyup', player_keyup_handler);
+    canvas.removeEventListener('mouseup', player_mouseup_handler);
+    document.body.removeEventListener('keyup', player_keyup_handler)
     maze_engine.change_maze(get_columns(), get_rows());
+    canvas.addEventListener('mouseup', player_mouseup_handler);
     document.body.addEventListener('keyup', player_keyup_handler);
 }
 
@@ -66,6 +77,7 @@ function get_rows() {
 
 function check_win() {
     if (maze_engine.is_won()) {
+        canvas.removeEventListener('mouseup', player_mouseup_handler);
         document.body.removeEventListener('keyup', player_keyup_handler);
         document.body.addEventListener('keyup', win_keyup_handler);
         document.body.addEventListener('mouseup', reset);

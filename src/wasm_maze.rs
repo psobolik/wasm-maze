@@ -1,10 +1,16 @@
+use crate::player::Player;
 use maze_lib::maze::cell_edge::CellEdge;
 use maze_lib::maze::coordinates::Coordinates;
 use maze_lib::maze::direction::Direction;
 use maze_lib::maze::Maze;
 use maze_lib::maze_generator;
+use wasm_bindgen::prelude::*;
 
-use crate::player::Player;
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = console)]
+    fn log(s: &str);
+}
 
 pub struct CanvasPoints {
     pub top: f64,
@@ -63,6 +69,11 @@ impl WasmMaze {
         WasmMaze::CELL_WIDTH / 2.0
     }
 
+    fn canvas_cell(&self, x: i32, y: i32) -> Coordinates {
+        let column = (x as f64 / WasmMaze::CELL_WIDTH).floor() as i32;
+        let row = (y as f64 / WasmMaze::CELL_WIDTH).floor() as i32;
+        Coordinates::new(column, row)
+    }
     fn canvas_coordinates(&self, coordinates: &Coordinates) -> CanvasPoints {
         let column = coordinates.column() as f64;
         let row = coordinates.row() as f64;
@@ -267,6 +278,30 @@ impl WasmMaze {
         self.player.coordinates() == self.goal
     }
 
+    pub fn move_player_toward_point(&mut self, x: i32, y: i32) -> bool {
+        // Move player one cell in the direction of the point, if possible
+        // (Remember that rows increase to the South and decrease to the
+        // North)
+        let mut moved = false;
+        let target_cell = self.canvas_cell(x, y);
+        // Will only change row if the target is in the same column
+        if target_cell.column() == self.player.coordinates().column() {
+            if target_cell.row() < self.player.coordinates().row() {
+                moved = self.move_player_north() || moved;
+            } else if target_cell.row() > self.player.coordinates().row() {
+                moved = self.move_player_south() || moved;
+            }
+        }
+        // Will only change column if the target is in the same row
+        if target_cell.row() == self.player.coordinates().row() {
+            if target_cell.column() > self.player.coordinates().column() {
+                moved = self.move_player_east() || moved;
+            } else if target_cell.column() < self.player.coordinates().column() {
+                moved = self.move_player_west() || moved;
+            }
+        }
+        moved
+    }
     pub fn move_player_north(&mut self) -> bool {
         let mut changed = false;
         if self.player.direction() != Direction::North {
