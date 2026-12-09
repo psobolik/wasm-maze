@@ -1,4 +1,4 @@
-use maze_lib::maze::{Coordinates, Direction};
+use maze_lib::{Coordinates, Direction};
 
 #[derive(Debug)]
 pub struct Player {
