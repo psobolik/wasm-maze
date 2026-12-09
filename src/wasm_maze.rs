@@ -1,9 +1,5 @@
-use crate::player::Player;
-use maze_lib::maze::cell_edge::CellEdge;
-use maze_lib::maze::coordinates::Coordinates;
-use maze_lib::maze::direction::Direction;
-use maze_lib::maze::Maze;
-use maze_lib::maze_generator;
+use crate::Player;
+use maze_lib::{CellEdge, Coordinates, Direction, Maze, maze_generator};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -46,13 +42,9 @@ impl WasmMaze {
             columns,
             rows,
             maze: maze_generator::generate(columns, rows),
-            player: Player::new_with_column_and_row(
-                WasmMaze::CELL_WIDTH,
-                0,
-                rows - 1,
-                WasmMaze::PLAYER_STROKE_STYLE,
-                WasmMaze::PLAYER_FILL_STYLE,
-            ),
+            player: Player::new_with_column_and_row(WasmMaze::CELL_WIDTH, 0, rows - 1)
+                .with_fill_color(WasmMaze::PLAYER_FILL_STYLE)
+                .with_stroke_color(WasmMaze::PLAYER_STROKE_STYLE),
             goal: Coordinates::new((columns - 1) as i32, 0i32),
         }
     }
@@ -104,6 +96,18 @@ impl WasmMaze {
     }
 
     fn draw_grid(&self, context: &web_sys::CanvasRenderingContext2d) {
+        fn add_line(
+            x1: f64,
+            y1: f64,
+            x2: f64,
+            y2: f64,
+            context: &web_sys::CanvasRenderingContext2d,
+        ) {
+            context.move_to(x1, y1);
+            context.line_to(x2, y2);
+        }
+        let offset = -self.offset();
+
         context.save();
         context.set_fill_style_str(WasmMaze::GRID_FILL_STYLE);
         context.fill_rect(0.0, 0.0, self.maze_width(), self.maze_height());
@@ -111,20 +115,18 @@ impl WasmMaze {
         context.begin_path();
         context.set_stroke_style_str(WasmMaze::GRID_STROKE_STYLE);
 
-        let mut x = -self.offset();
-        let mut y = 0.0;
+        // Add vertical lines
+        let mut x = offset;
         for _i in 0..self.columns {
             x += WasmMaze::CELL_WIDTH;
-            context.move_to(x, y);
-            context.line_to(x, self.maze_height());
+            add_line(x, 0.0, x, self.maze_height(), context);
         }
 
-        x = 0.0;
-        y = -self.offset();
+        // Add horizontal lines
+        let mut y = offset;
         for _i in 0..self.rows {
             y += WasmMaze::CELL_WIDTH;
-            context.move_to(x, y);
-            context.line_to(self.maze_width(), y);
+            add_line(0.0, y, self.maze_width(), y, context);
         }
         context.stroke();
         context.restore();
@@ -152,19 +154,16 @@ impl WasmMaze {
         for cell in (&self.maze).into_iter().flatten() {
             let canvas_coordinates = self.canvas_coordinates(&cell.coordinates());
             // We draw all borders, but only the East and South walls
-            match cell.edge(&Direction::North) {
-                Some(CellEdge::Border) => {
-                    draw_line(
-                        context,
-                        canvas_coordinates.left,
-                        canvas_coordinates.top,
-                        canvas_coordinates.right,
-                        canvas_coordinates.top,
-                        WasmMaze::BORDER_STROKE_STYLE,
-                        WasmMaze::BORDER_LINE_WIDTH,
-                    );
-                }
-                _ => {}
+            if let Some(CellEdge::Border) = cell.edge(&Direction::North) {
+                draw_line(
+                    context,
+                    canvas_coordinates.left,
+                    canvas_coordinates.top,
+                    canvas_coordinates.right,
+                    canvas_coordinates.top,
+                    WasmMaze::BORDER_STROKE_STYLE,
+                    WasmMaze::BORDER_LINE_WIDTH,
+                );
             }
             match cell.edge(&Direction::East) {
                 Some(CellEdge::Wall) => {
@@ -216,19 +215,16 @@ impl WasmMaze {
                 }
                 _ => (),
             }
-            match cell.edge(&Direction::West) {
-                Some(CellEdge::Border) => {
-                    draw_line(
-                        context,
-                        canvas_coordinates.left,
-                        canvas_coordinates.top,
-                        canvas_coordinates.left,
-                        canvas_coordinates.bottom,
-                        WasmMaze::BORDER_STROKE_STYLE,
-                        WasmMaze::BORDER_LINE_WIDTH,
-                    );
-                }
-                _ => {}
+            if let Some(CellEdge::Border) = cell.edge(&Direction::West) {
+                draw_line(
+                    context,
+                    canvas_coordinates.left,
+                    canvas_coordinates.top,
+                    canvas_coordinates.left,
+                    canvas_coordinates.bottom,
+                    WasmMaze::BORDER_STROKE_STYLE,
+                    WasmMaze::BORDER_LINE_WIDTH,
+                );
             }
         }
         context.restore();
@@ -266,10 +262,10 @@ impl WasmMaze {
     }
 
     fn is_passage(&self, direction: &Direction) -> bool {
-        if let Some(cell) = self.maze.cell(&self.player.coordinates()) {
-            if let Some(edge) = cell.edge(direction) {
-                return edge == CellEdge::Passage;
-            }
+        if let Some(cell) = self.maze.cell(&self.player.coordinates())
+            && let Some(edge) = cell.edge(direction)
+        {
+            return edge == CellEdge::Passage;
         }
         false
     }

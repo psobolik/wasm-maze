@@ -1,0 +1,13 @@
+set default-list := true
+
+# Build the Rust code
+build:
+    pnpm build
+
+# Build the Rust code, start a server and open the app
+start: build
+    pnpm start --open
+
+# Build the Rust code, bundle it into `dist`
+bundle: build
+    pnpm bundle

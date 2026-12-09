@@ -7,6 +7,8 @@ use wasm_bindgen::prelude::*;
 use crate::utils::set_panic_hook;
 use crate::wasm_maze::WasmMaze;
 
+pub use player::Player;
+
 #[wasm_bindgen]
 pub struct MazeEngine {
     columns: u32,
@@ -51,6 +53,7 @@ impl MazeEngine {
         }
         false
     }
+
     pub fn move_player_north(&mut self) -> bool {
         if self.maze.move_player_north() {
             self.maze.draw(&self.context);
@@ -94,12 +97,14 @@ impl MazeEngine {
         let document = window.document().expect("window should have a document");
         let canvas = document
             .get_element_by_id(id)
-            .expect(format!("document should have an element with ID '{id}'").as_str());
+            .unwrap_or_else(|| panic!("document should have an element with ID '{}'", id));
 
         let canvas: web_sys::HtmlCanvasElement = canvas
             .dyn_into::<web_sys::HtmlCanvasElement>()
             .map_err(|_| ())
-            .expect(format!("element with ID '{id}' should be an HTML canvas element").as_str());
+            .unwrap_or_else(|_| {
+                panic!("element with ID '{}' should be an HTML canvas element", id)
+            });
 
         canvas
             .get_context("2d")

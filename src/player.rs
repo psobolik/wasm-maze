@@ -1,5 +1,4 @@
-use maze_lib::maze::coordinates::Coordinates;
-use maze_lib::maze::direction::Direction;
+use maze_lib::maze::{Coordinates, Direction};
 
 #[derive(Debug)]
 pub struct Player {
@@ -26,46 +25,36 @@ impl Player {
         self.coordinates
     }
 
-    /// Returns a player with the given attributes at (0,0), facing north
-    pub fn new(
-        height: f64,
-        stroke_color: &str,
-        fill_color: &str,
-    ) -> Player {
-        Player::new_with_column_and_row(height, 0, 0, stroke_color, fill_color)
+    /// Returns a player with the given height and default style at (0,0), facing north
+    pub fn new(height: f64) -> Player {
+        Player::new_with_column_and_row(height, 0, 0)
     }
 
-    /// Returns a player with the given attributes and location, facing north
-    pub fn new_with_column_and_row(
-        height: f64,
-        column: u32,
-        row: u32,
-        stroke_color: &str,
-        fill_color: &str,
-    ) -> Player {
-        Player::new_with_coordinates(
-            height,
-            Coordinates::new(column as i32, row as i32),
-            stroke_color,
-            fill_color,
-        )
+    /// Returns a player in the given height and location with default style, facing north
+    pub fn new_with_column_and_row(height: f64, column: u32, row: u32) -> Player {
+        Player::new_with_coordinates(height, Coordinates::new(column as i32, row as i32))
     }
 
-    /// Returns a player with the given attributes and location, facing north
-    pub fn new_with_coordinates(
-        height: f64,
-        coordinates: Coordinates,
-        stroke_color: &str,
-        fill_color: &str,
-    ) -> Player {
+    /// Returns a player with the given height and location with default style, facing north
+    pub fn new_with_coordinates(height: f64, coordinates: Coordinates) -> Player {
         Player {
-            // height,
             size: height / 2.0,
             coordinates,
-            stroke_color: stroke_color.to_string(),
-            fill_color: fill_color.to_string(),
+            stroke_color: String::default(),
+            fill_color: String::default(),
             direction: Direction::North,
         }
+    }
+    /// Set the stroke color for the Player
+    pub fn with_stroke_color(mut self, stroke_color: &str) -> Self {
+        self.stroke_color = stroke_color.into();
+        self
+    }
+
+    /// Set the fill color for the Player
+    pub fn with_fill_color(mut self, fill_color: &str) -> Self {
+        self.fill_color = fill_color.into();
+        self
     }
 
     pub fn move_north(&mut self) {
